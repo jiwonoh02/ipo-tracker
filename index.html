@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공모주 밸류에이션 트래커</title>
+<meta name="description" content="수요예측 전 자체 적정가와 판단을 기록하고 상장 후 결과로 채점하는 공모주 트랙레코드">
+<style>
+  :root{
+    --ink:#2f3437; --ink-2:#5b6166; --ink-3:#8a8f93;
+    --paper:#faf7f2; --sand:#f4efe6; --line:#e6dfd3; --card:#ffffff;
+    --accent:#c0603a; --accent-soft:#f6e4da;
+    --good:#3f6b4a; --good-soft:#e3eee5;
+    --bad:#a2412f; --bad-soft:#f5e1dc;
+    --warn:#8a6a1f; --warn-soft:#f3ecd6;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+    font-size:15px;line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  header.hero{background:var(--ink);color:#f4efe6;padding:56px 0 44px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#d9b9a6;font-weight:600}
+  h1{font-size:34px;line-height:1.2;margin:10px 0 12px;font-weight:800;letter-spacing:-.02em}
+  .hero p{margin:0;color:#d6d0c6;max-width:720px}
+  .meta{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:#b9b2a7}
+  .meta b{color:#f4efe6;font-weight:600}
+  nav.tabs{position:sticky;top:0;z-index:5;background:rgba(250,247,242,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  nav.tabs .wrap{display:flex;gap:22px;overflow-x:auto}
+  nav.tabs a{color:var(--ink-2);text-decoration:none;font-size:14px;padding:14px 0;white-space:nowrap;border-bottom:2px solid transparent}
+  nav.tabs a:hover{color:var(--ink);border-bottom-color:var(--accent)}
+  section{padding:44px 0 8px}
+  h2{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}
+  .lead{color:var(--ink-2);margin:0 0 20px;font-size:14px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:-28px;position:relative}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;box-shadow:0 1px 2px rgba(47,52,55,.04)}
+  .kpi .k{font-size:12px;color:var(--ink-2);font-weight:600}
+  .kpi .v{font-size:28px;font-weight:800;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .kpi .v.accent{color:var(--accent)}
+  .kpi .v.muted{color:var(--ink-3);font-size:20px;font-weight:700;padding:6px 0 2px}
+  .kpi .s{font-size:12px;color:var(--ink-3);margin-top:2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{font-size:12px;color:var(--ink-2);font-weight:600;text-align:left;padding:10px 12px;background:var(--sand);border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:11px 12px;border-bottom:1px solid #efe9df;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .scroll{overflow-x:auto}
+  #dealTable{min-width:1240px}
+  #dealTable td:nth-child(2){min-width:260px}
+  .name{font-weight:700}
+  .sub{font-size:12px;color:var(--ink-3);margin-top:2px;max-width:320px}
+  .grp{display:inline-block;font-size:11px;color:var(--ink-2);background:var(--sand);border-radius:4px;padding:1px 6px;margin-top:4px}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .b-hit{background:var(--good-soft);color:var(--good)}
+  .b-miss{background:var(--bad-soft);color:var(--bad)}
+  .b-wait{background:#f1eee8;color:var(--ink-3);font-weight:600}
+  .b-con{background:var(--bad-soft);color:var(--bad)}
+  .b-neu{background:var(--warn-soft);color:var(--warn)}
+  .b-pos{background:var(--good-soft);color:var(--good)}
+  .b-none{background:#f1eee8;color:var(--ink-3);font-weight:600}
+  .neg{color:var(--bad)} .pos{color:var(--good)}
+  .muted{color:var(--ink-3)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer;font-family:inherit}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:13px;font-family:inherit;color:var(--ink)}
+  .count{margin-left:auto;font-size:13px;color:var(--ink-3)}
+  .bar{height:8px;background:#efe9df;border-radius:4px;overflow:hidden;min-width:80px}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+  .defs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .def{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .def h3{margin:0 0 6px;font-size:15px}
+  .def p{margin:0;font-size:13px;color:var(--ink-2)}
+  .def .rule{margin-top:10px;font-size:12px;background:var(--sand);border-radius:8px;padding:8px 10px;color:var(--ink)}
+  .note{font-size:12px;color:var(--ink-3);margin-top:10px}
+  footer{margin-top:48px;padding:28px 0 48px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+  .empty{padding:28px;text-align:center;color:var(--ink-3);font-size:14px}
+  .err{background:var(--bad-soft);color:var(--bad);padding:14px 18px;border-radius:10px;margin-top:20px;display:none}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)} .defs{grid-template-columns:1fr}}
+  @media (max-width:560px){h1{font-size:26px}.kpis{grid-template-columns:repeat(2,1fr)}.wrap{padding:0 16px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">IPO Valuation Track Record</div>
+    <h1 id="title">공모주 밸류에이션 트래커</h1>
+    <p id="subtitle"></p>
+    <div class="meta">
+      <span>작성 <b id="author"></b></span>
+      <span>최종 업데이트 <b id="updated"></b></span>
+      <span id="contact"></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap"><div class="kpis" id="kpis"></div><div class="err" id="err"></div></div>
+
+<nav class="tabs"><div class="wrap">
+  <a href="#deals">종목별 기록</a><a href="#monthly">월별 복기</a><a href="#method">판정 기준</a><a href="#groups">업종별 밸류에이션 기준</a>
+</div></nav>
+
+<main class="wrap">
+  <section id="deals">
+    <h2>종목별 기록</h2>
+    <p class="lead">적정가와 등급은 수요예측 전에 기록하고, 상장 결과는 이후에 채운다. 이 저장소의 커밋 이력이 기록 시점의 증거가 된다.</p>
+    <div class="controls">
+      <button class="chip" data-f="graded" aria-pressed="true">판단 기록 종목</button>
+      <button class="chip" data-f="listed" aria-pressed="false">상장 완료</button>
+      <button class="chip" data-f="all" aria-pressed="false">전체</button>
+      <select id="month" aria-label="수요예측 월"><option value="">전체 월</option></select>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="card scroll"><table id="dealTable">
+      <thead><tr>
+        <th>수요예측</th><th>종목</th><th>등급</th>
+        <th class="num">희망밴드</th><th class="num">자체 적정가</th><th class="num">상단 괴리</th>
+        <th class="num">확정공모가</th><th class="num">시초가 수익률</th><th class="num">시장 기준선</th>
+        <th>① 판단</th><th>② 공모가</th><th>③ 가치 1M</th><th>③ 가치 3M</th>
+      </tr></thead><tbody></tbody></table></div>
+    <p class="note">상단 괴리 = 희망밴드 상단 ÷ 자체 적정가 상단 − 1 (양수면 상단이 적정가보다 비쌈). 스팩은 목록과 집계에서 제외.</p>
+  </section>
+
+  <section id="monthly">
+    <h2>월별 복기</h2>
+    <p class="lead">수요예측 시작월 기준. 적중률은 채점된 건(적중 + 빗나감)만 분모로 쓴다.</p>
+    <div class="card scroll"><table id="monthTable">
+      <thead><tr><th>월</th><th class="num">기록 종목</th><th class="num">판단 기록</th><th class="num">상장 완료</th>
+        <th>① 판단 적중</th><th>② 공모가 적중</th><th>③ 가치 적중 1M</th><th class="num">판단 종목 평균 시초가</th></tr></thead>
+      <tbody></tbody></table></div>
+  </section>
+
+  <section id="method">
+    <h2>판정 기준</h2>
+    <p class="lead" id="criteriaLine"></p>
+    <div class="defs">
+      <div class="def"><h3>① 판단 적중</h3><p>시장 전체가 좋거나 나빴던 영향을 걷어내기 위해, 같은 시기 상장 종목과 비교한다.</p>
+        <div class="rule" id="rule1"></div></div>
+      <div class="def"><h3>② 공모가 적중</h3><p>자체 적정가가 시장(기관 수요예측)이 정한 가격 구간을 맞혔는지 본다.</p>
+        <div class="rule">적정가 중간값과 확정공모가가 같은 구간(하단 이하 / 밴드 내 / 상단 이상)에 있으면 적중</div></div>
+      <div class="def"><h3>③ 가치 적중</h3><p>상장 직후 수급이 걷힌 뒤 주가가 자체 적정가 범위로 수렴했는지 본다.</p>
+        <div class="rule" id="rule3"></div></div>
+    </div>
+  </section>
+
+  <section id="groups">
+    <h2>업종별 밸류에이션 기준</h2>
+    <p class="lead">같은 업종 그룹에는 같은 실적 기준과 할인율을 적용해 종목 간 판단의 일관성을 유지한다. 할인율은 증권신고서에 공시된 업종 평균 공모 할인율이다.</p>
+    <div class="card scroll"><table id="groupTable">
+      <thead><tr><th>업종 그룹</th><th>적용 실적</th><th class="num">현가 할인율</th><th class="num">공모 할인율 (하단 / 상단)</th><th>근거</th><th class="num">기록 종목</th></tr></thead>
+      <tbody></tbody></table></div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  개인 학습과 분석 역량 기록을 위한 페이지이다. 특정 종목의 매수·매도를 권유하지 않으며, 작성자가 속한 회사의 의견이나 투자 결정과 무관하다.
+  공모 조건과 시세는 DART 증권신고서와 공개 자료 기준이며, 수익률은 공모가 대비로 계산했다.
+</div></footer>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function parseCSV(text){
+    const rows = []; let row = [], cell = '', q = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++){
+      const ch = text[i];
+      if (q){
+        if (ch === '"'){ if (text[i+1] === '"'){ cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ','){ row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r'){
+        if (ch === '\r' && text[i+1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += ch;
+    }
+    if (cell !== '' || row.length){ row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => c.trim() !== ''));
+  }
+  const num = s => {
+    if (s == null) return null; s = String(s).trim(); if (!s || s === '—' || s === '-') return null;
+    const pct = s.endsWith('%'); const n = parseFloat(s.replace(/[,%+\s원]/g, ''));
+    if (isNaN(n)) return null; return pct ? n / 100 : n;
+  };
+  const won = n => n == null ? '' : Math.round(n).toLocaleString('ko-KR');
+  const pct = (n, sign = true) => n == null ? '' : (sign && n > 0 ? '+' : '') + (n * 100).toFixed(1) + '%';
+  const rate = (h, t) => t ? Math.round(h / t * 100) + '%' : null;
+
+  function badge(v){
+    v = (v || '').trim();
+    if (v === '적중') return '<span class="badge b-hit">✓ 적중</span>';
+    if (v === '빗나감') return '<span class="badge b-miss">✕ 빗나감</span>';
+    if (v === '표본부족') return '<span class="badge b-wait">표본부족</span>';
+    if (v === '기록') return '<span class="badge b-wait">기록(중립)</span>';
+    if (v === '미검토' || v === '') return '<span class="badge b-wait">—</span>';
+    return '<span class="badge b-wait">' + esc(v) + '</span>';
+  }
+  function grade(v){
+    const m = {'보수적':'b-con','중립':'b-neu','긍정':'b-pos'};
+    return '<span class="badge ' + (m[v] || 'b-none') + '">' + esc(v || '미검토') + '</span>';
+  }
+
+  Promise.all([
+    fetch('data/config.json', {cache:'no-store'}).then(r => { if (!r.ok) throw new Error('config.json'); return r.json(); }),
+    fetch('data/tracker.csv', {cache:'no-store'}).then(r => { if (!r.ok) throw new Error('tracker.csv'); return r.text(); })
+  ]).then(([cfg, csv]) => render(cfg, csv)).catch(e => {
+    const el = $('#err'); el.style.display = 'block';
+    el.textContent = '데이터를 불러오지 못했다 (' + e.message + '). 로컬 파일로 열었다면 GitHub Pages 주소나 로컬 서버로 열어야 한다.';
+  });
+
+  function render(cfg, csv){
+    document.title = cfg.title || document.title;
+    $('#title').textContent = cfg.title || '';
+    $('#subtitle').textContent = cfg.subtitle || '';
+    $('#author').textContent = cfg.author || '';
+    $('#updated').textContent = cfg.updated || '';
+    if (cfg.contact) $('#contact').innerHTML = '연락 <b>' + esc(cfg.contact) + '</b>';
+    const c = cfg.criteria || {};
+    $('#criteriaLine').textContent = `현재 기준: 시장 기준선 산정 기간 직전 ${c.baselineDays}일 · 최소 표본 ${c.minSample}건 · 가치 허용폭 ±${Math.round((c.valueTolerance||0)*100)}%`;
+    $('#rule1').textContent = `보수적 등급: 시초가 수익률 < 시장 기준선이면 적중. 긍정 등급: > 기준선이면 적중. 기준선 = 상장일 직전 ${c.baselineDays}일 비스팩 상장 종목 시초가 수익률 중앙값 (표본 ${c.minSample}건 미만이면 채점 제외). 중립은 기록만 한다.`;
+    $('#rule3').textContent = `상장 1·3개월 후 종가가 [적정가 하단 × ${(1-(c.valueTolerance||0)).toFixed(2)}, 적정가 상단 × ${(1+(c.valueTolerance||0)).toFixed(2)}] 안이면 적중`;
+
+    const table = parseCSV(csv); const head = table[0].map(h => h.trim());
+    const col = name => head.indexOf(name);
+    const get = (r, name) => { const i = col(name); return i < 0 ? '' : (r[i] ?? '').trim(); };
+    const all = table.slice(1).map(r => ({
+      month: get(r,'월').slice(0,7), name: get(r,'종목'), grade: get(r,'등급') || '미검토', group: get(r,'업종 그룹'),
+      overview: get(r,'한 줄 개요'), type: get(r,'상장유형'), bookStart: get(r,'수요예측 시작'), listDate: get(r,'상장일'),
+      bandLo: num(get(r,'밴드 하단')), bandHi: num(get(r,'밴드 상단')), fairLo: num(get(r,'적정가 하단')), fairHi: num(get(r,'적정가 상단')),
+      gap: num(get(r,'상단 괴리')), price: num(get(r,'확정공모가')), open: num(get(r,'시초가')),
+      openRet: num(get(r,'시초가 수익률')), baseline: num(get(r,'시장 기준선')), baselineText: get(r,'시장 기준선'),
+      j1: get(r,'① 판단 적중'), j2: get(r,'② 공모가 적중'), j3a: get(r,'③ 가치 적중 1M'), j3b: get(r,'③ 가치 적중 3M')
+    })).filter(d => d.name && d.type !== '스팩' && d.group !== '스팩');
+    all.forEach(d => { d.graded = ['보수적','중립','긍정'].includes(d.grade); d.listed = d.open != null; });
+
+    const score = key => { const h = all.filter(d => d[key] === '적중').length, m = all.filter(d => d[key] === '빗나감').length; return {h, t: h + m}; };
+    const s1 = score('j1'), s2 = score('j2'), s3 = score('j3a');
+    const graded = all.filter(d => d.graded), listed = all.filter(d => d.listed);
+    const tile = (k, v, s, cls='') => `<div class="kpi"><div class="k">${k}</div><div class="v ${cls}">${v}</div><div class="s">${s}</div></div>`;
+    const hit = (k, sc) => sc.t ? tile(k, rate(sc.h, sc.t), `${sc.h} / ${sc.t}건 채점`, 'accent') : tile(k, '상장 후 집계', '채점 대상 0건', 'muted');
+    $('#kpis').innerHTML =
+      tile('기록 종목', all.length, '스팩 제외') +
+      tile('판단 기록', graded.length, ['보수적','중립','긍정'].map(g => `${g} ${graded.filter(d=>d.grade===g).length}`).join(' · ')) +
+      tile('상장 완료', listed.length, `대기 ${all.length - listed.length}건`) +
+      hit('① 판단 적중률', s1) + hit('② 공모가 적중률', s2) + hit('③ 가치 적중률 1M', s3);
+
+    // month filter
+    const months = [...new Set(all.map(d => d.month).filter(Boolean))].sort();
+    $('#month').innerHTML += months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    let mode = 'graded';
+    document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+      mode = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); drawDeals();
+    }));
+    $('#month').addEventListener('change', drawDeals);
+
+    function drawDeals(){
+      const m = $('#month').value;
+      const rows = all.filter(d => (mode === 'all' || (mode === 'graded' ? d.graded : d.listed)) && (!m || d.month === m))
+        .sort((a, b) => (b.bookStart || '').localeCompare(a.bookStart || ''));
+      $('#count').textContent = rows.length + '건';
+      $('#dealTable tbody').innerHTML = rows.length ? rows.map(d => `<tr>
+        <td class="muted" style="white-space:nowrap">${esc(d.bookStart)}</td>
+        <td><div class="name">${esc(d.name)}</div><div class="sub">${esc(d.overview)}</div>${d.group ? `<span class="grp">${esc(d.group)}</span>` : ''}${d.type ? ` <span class="grp">${esc(d.type)}</span>` : ''}</td>
+        <td>${grade(d.grade)}</td>
+        <td class="num">${d.bandLo != null ? won(d.bandLo) + '~' + won(d.bandHi) : ''}</td>
+        <td class="num"><b>${d.fairLo != null ? won(d.fairLo) + '~' + won(d.fairHi) : '<span class="muted">—</span>'}</b></td>
+        <td class="num ${d.gap > 0 ? 'neg' : ''}">${pct(d.gap)}</td>
+        <td class="num">${d.price != null ? won(d.price) : '<span class="muted">미확정</span>'}</td>
+        <td class="num ${d.openRet < 0 ? 'neg' : d.openRet > 0 ? 'pos' : ''}">${d.listed ? pct(d.openRet) : '<span class="muted">상장 전</span>'}</td>
+        <td class="num muted">${d.baseline != null ? pct(d.baseline) : esc(d.baselineText)}</td>
+        <td>${badge(d.graded ? d.j1 : '')}</td><td>${badge(d.j2)}</td><td>${badge(d.j3a)}</td><td>${badge(d.j3b)}</td>
+      </tr>`).join('') : `<tr><td colspan="13" class="empty">조건에 맞는 종목이 없다.</td></tr>`;
+    }
+    drawDeals();
+
+    // monthly
+    const rateCell = (list, key) => { const h = list.filter(d => d[key] === '적중').length, t = h + list.filter(d => d[key] === '빗나감').length;
+      return t ? `<div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:${h/t*100}%"></i></div><span class="num">${rate(h,t)} <span class="muted">(${h}/${t})</span></span></div>` : '<span class="muted">—</span>'; };
+    $('#monthTable tbody').innerHTML = months.slice().reverse().map(m => {
+      const L = all.filter(d => d.month === m), G = L.filter(d => d.graded && d.listed);
+      const avg = G.length ? G.reduce((s, d) => s + (d.openRet || 0), 0) / G.length : null;
+      return `<tr><td><b>${esc(m)}</b></td><td class="num">${L.length}</td><td class="num">${L.filter(d=>d.graded).length}</td><td class="num">${L.filter(d=>d.listed).length}</td>
+        <td>${rateCell(L,'j1')}</td><td>${rateCell(L,'j2')}</td><td>${rateCell(L,'j3a')}</td>
+        <td class="num ${avg < 0 ? 'neg' : avg > 0 ? 'pos' : ''}">${avg == null ? '<span class="muted">—</span>' : pct(avg)}</td></tr>`;
+    }).join('') || '<tr><td colspan="8" class="empty">기록이 없다.</td></tr>';
+
+    // groups
+    $('#groupTable tbody').innerHTML = (cfg.groups || []).map(g => `<tr>
+      <td><b>${esc(g.name)}</b></td><td>${esc(g.earnings)}</td><td class="num">${esc(g.pvRate)}</td>
+      <td class="num">${pct(g.discLow, false)} / ${pct(g.discHigh, false)}</td><td class="muted">${esc(g.basis)}</td>
+      <td class="num">${all.filter(d => d.group === g.name).length}</td></tr>`).join('');
+  }
+})();
+</script>
+</body>
+</html>
