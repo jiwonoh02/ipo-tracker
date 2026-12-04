@@ -51,6 +51,14 @@
   #dealTable{min-width:1240px}
   #dealTable td:nth-child(2){min-width:260px}
   .name{font-weight:700}
+  .more{margin-top:6px;border:0;background:none;color:var(--accent);font:inherit;font-size:12px;font-weight:600;padding:0;cursor:pointer}
+  .more:hover{text-decoration:underline}
+  tr.detail td{background:#fcfaf6;border-bottom:1px solid #efe9df}
+  .detail-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:20px;padding:4px 0 6px;max-width:900px}
+  .detail-grid p{margin:4px 0 0;font-size:13px;color:var(--ink);line-height:1.6;max-width:none}
+  .dk{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.04em}
+  ol.rules{margin:0;padding-left:0;list-style:none;font-size:13px;color:var(--ink)} ol.rules li{margin:6px 0} ol.rules b{color:var(--ink)}
+  @media (max-width:700px){.detail-grid{grid-template-columns:1fr}}
   .sub{font-size:12px;color:var(--ink-3);margin-top:2px;max-width:320px}
   .grp{display:inline-block;font-size:11px;color:var(--ink-2);background:var(--sand);border-radius:4px;padding:1px 6px;margin-top:4px}
   .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
@@ -100,7 +108,7 @@
 <div class="wrap"><div class="kpis" id="kpis"></div><div class="err" id="err"></div></div>
 
 <nav class="tabs"><div class="wrap">
-  <a href="#deals">종목별 기록</a><a href="#monthly">월별 복기</a><a href="#method">판정 기준</a><a href="#groups">업종별 밸류에이션 기준</a>
+  <a href="#deals">종목별 기록</a><a href="#monthly">월별 복기</a><a href="#method">판정 기준</a><a href="#rules">적정가 산출 규칙</a><a href="#groups">업종별 밸류에이션 기준</a>
 </div></nav>
 
 <main class="wrap">
@@ -108,7 +116,8 @@
     <h2>종목별 기록</h2>
     <p class="lead">적정가와 등급은 수요예측 전에 기록하고, 상장 결과는 이후에 채운다. 이 저장소의 커밋 이력이 기록 시점의 증거가 된다.</p>
     <div class="controls">
-      <button class="chip" data-f="graded" aria-pressed="true">판단 기록 종목</button>
+      <button class="chip" data-f="fair" aria-pressed="true">적정가 기록 종목</button>
+      <button class="chip" data-f="graded" aria-pressed="false">등급 부여</button>
       <button class="chip" data-f="listed" aria-pressed="false">상장 완료</button>
       <button class="chip" data-f="all" aria-pressed="false">전체</button>
       <select id="month" aria-label="수요예측 월"><option value="">전체 월</option></select>
@@ -121,7 +130,7 @@
         <th class="num">확정공모가</th><th class="num">시초가 수익률</th><th class="num">시장 기준선</th>
         <th>① 판단</th><th>② 공모가</th><th>③ 가치 1M</th><th>③ 가치 3M</th>
       </tr></thead><tbody></tbody></table></div>
-    <p class="note">상단 괴리 = 희망밴드 상단 ÷ 자체 적정가 상단 − 1 (양수면 상단이 적정가보다 비쌈). 스팩은 목록과 집계에서 제외.</p>
+    <p class="note">상단 괴리 = 희망밴드 상단 ÷ 자체 적정가 상단 − 1 (양수면 상단이 적정가보다 비쌈). 종목 이름 아래 '설명·근거 보기'를 누르면 사업 설명과 적정가 계산 과정이 열린다. 공모가 확정 이후에 적정가를 기록한 종목(엔키화이트햇)의 ② 판정은 참고용이다. 스팩은 목록과 집계에서 제외.</p>
   </section>
 
   <section id="monthly">
@@ -144,6 +153,12 @@
       <div class="def"><h3>③ 가치 적중</h3><p>상장 직후 수급이 걷힌 뒤 주가가 자체 적정가 범위로 수렴했는지 본다.</p>
         <div class="rule" id="rule3"></div></div>
     </div>
+  </section>
+
+  <section id="rules">
+    <h2>적정가 산출 규칙</h2>
+    <p class="lead">투자검토 보고서를 쓰지 않은 종목도 같은 규칙으로 약식 적정가를 기록한다. 규칙이 같아야 종목끼리, 달끼리 비교할 수 있다.</p>
+    <div class="def"><ol class="rules" id="rulesList"></ol><p class="note" id="rulesNote" style="margin-top:12px"></p></div>
   </section>
 
   <section id="groups">
@@ -235,6 +250,7 @@
       bandLo: num(get(r,'밴드 하단')), bandHi: num(get(r,'밴드 상단')), fairLo: num(get(r,'적정가 하단')), fairHi: num(get(r,'적정가 상단')),
       gap: num(get(r,'상단 괴리')), price: num(get(r,'확정공모가')), open: num(get(r,'시초가')),
       openRet: num(get(r,'시초가 수익률')), baseline: num(get(r,'시장 기준선')), baselineText: get(r,'시장 기준선'),
+      biz: get(r,'사업 설명'), basis: get(r,'적정가 근거'),
       j1: get(r,'① 판단 적중'), j2: get(r,'② 공모가 적중'), j3a: get(r,'③ 가치 적중 1M'), j3b: get(r,'③ 가치 적중 3M')
     })).filter(d => d.name && d.type !== '스팩' && d.group !== '스팩');
     all.forEach(d => { d.graded = ['보수적','중립','긍정'].includes(d.grade); d.listed = d.open != null; });
@@ -246,14 +262,14 @@
     const hit = (k, sc) => sc.t ? tile(k, rate(sc.h, sc.t), `${sc.h} / ${sc.t}건 채점`, 'accent') : tile(k, '상장 후 집계', '채점 대상 0건', 'muted');
     $('#kpis').innerHTML =
       tile('기록 종목', all.length, '스팩 제외') +
-      tile('판단 기록', graded.length, ['보수적','중립','긍정'].map(g => `${g} ${graded.filter(d=>d.grade===g).length}`).join(' · ')) +
+      tile('적정가 기록', all.filter(d => d.fairLo != null).length, '등급 부여 ' + graded.length + '건 (' + ['보수적','중립','긍정'].map(g => `${g} ${graded.filter(d=>d.grade===g).length}`).join(' · ') + ')') +
       tile('상장 완료', listed.length, `대기 ${all.length - listed.length}건`) +
       hit('① 판단 적중률', s1) + hit('② 공모가 적중률', s2) + hit('③ 가치 적중률 1M', s3);
 
     // month filter
     const months = [...new Set(all.map(d => d.month).filter(Boolean))].sort();
     $('#month').innerHTML += months.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
-    let mode = 'graded';
+    let mode = 'fair';
     document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
       mode = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); drawDeals();
     }));
@@ -261,12 +277,12 @@
 
     function drawDeals(){
       const m = $('#month').value;
-      const rows = all.filter(d => (mode === 'all' || (mode === 'graded' ? d.graded : d.listed)) && (!m || d.month === m))
+      const rows = all.filter(d => (mode === 'all' || (mode === 'fair' ? d.fairLo != null : mode === 'graded' ? d.graded : d.listed)) && (!m || d.month === m))
         .sort((a, b) => (b.bookStart || '').localeCompare(a.bookStart || ''));
       $('#count').textContent = rows.length + '건';
-      $('#dealTable tbody').innerHTML = rows.length ? rows.map(d => `<tr>
+      $('#dealTable tbody').innerHTML = rows.length ? rows.map((d, i) => `<tr class="main" data-i="${i}">
         <td class="muted" style="white-space:nowrap">${esc(d.bookStart)}</td>
-        <td><div class="name">${esc(d.name)}</div><div class="sub">${esc(d.overview)}</div>${d.group ? `<span class="grp">${esc(d.group)}</span>` : ''}${d.type ? ` <span class="grp">${esc(d.type)}</span>` : ''}</td>
+        <td><div class="name">${esc(d.name)}</div><div class="sub">${esc(d.biz ? d.biz.split(/(?<=다\.)\s/)[0] : d.overview)}</div>${(d.biz || d.basis) ? `<button class="more" data-i="${i}" aria-expanded="false">설명·근거 보기</button><br>` : ''}${d.group ? `<span class="grp">${esc(d.group)}</span>` : ''}${d.type ? ` <span class="grp">${esc(d.type)}</span>` : ''}</td>
         <td>${grade(d.grade)}</td>
         <td class="num">${d.bandLo != null ? won(d.bandLo) + '~' + won(d.bandHi) : ''}</td>
         <td class="num"><b>${d.fairLo != null ? won(d.fairLo) + '~' + won(d.fairHi) : '<span class="muted">—</span>'}</b></td>
@@ -275,8 +291,15 @@
         <td class="num ${d.openRet < 0 ? 'neg' : d.openRet > 0 ? 'pos' : ''}">${d.listed ? pct(d.openRet) : '<span class="muted">상장 전</span>'}</td>
         <td class="num muted">${d.baseline != null ? pct(d.baseline) : esc(d.baselineText)}</td>
         <td>${badge(d.graded ? d.j1 : '')}</td><td>${badge(d.j2)}</td><td>${badge(d.j3a)}</td><td>${badge(d.j3b)}</td>
-      </tr>`).join('') : `<tr><td colspan="13" class="empty">조건에 맞는 종목이 없다.</td></tr>`;
+      </tr><tr class="detail" id="det-${i}" hidden><td></td><td colspan="12"><div class="detail-grid">
+        <div><div class="dk">어떤 회사인가</div><p>${esc(d.biz)}</p><p class="muted" style="font-size:12px">${esc(d.overview)}</p></div>
+        <div><div class="dk">적정가는 이렇게 나왔다</div><p>${esc(d.basis)}</p></div></div></td></tr>`).join('') : `<tr><td colspan="13" class="empty">조건에 맞는 종목이 없다.</td></tr>`;
     }
+    $('#dealTable').addEventListener('click', e => {
+      const b = e.target.closest('.more'); if (!b) return;
+      const det = document.getElementById('det-' + b.dataset.i); const open = det.hidden;
+      det.hidden = !open; b.setAttribute('aria-expanded', open); b.textContent = open ? '접기' : '설명·근거 보기';
+    });
     drawDeals();
 
     // monthly
@@ -290,6 +313,8 @@
         <td class="num ${avg < 0 ? 'neg' : avg > 0 ? 'pos' : ''}">${avg == null ? '<span class="muted">—</span>' : pct(avg)}</td></tr>`;
     }).join('') || '<tr><td colspan="8" class="empty">기록이 없다.</td></tr>';
 
+    $('#rulesList').innerHTML = (cfg.valuationRules || []).map(r => `<li><b>${esc(r.step)}</b> — ${esc(r.rule)}</li>`).join('');
+    $('#rulesNote').textContent = cfg.valuationNote || '';
     // groups
     $('#groupTable tbody').innerHTML = (cfg.groups || []).map(g => `<tr>
       <td><b>${esc(g.name)}</b></td><td>${esc(g.earnings)}</td><td class="num">${esc(g.pvRate)}</td>
