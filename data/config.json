@@ -3,7 +3,7 @@
   "subtitle": "수요예측 전 자체 적정가와 판단을 먼저 기록하고, 상장 후 결과로 채점하는 공개 트랙레코드",
   "author": "작성자 이름",
   "contact": "",
-  "updated": "2026-12-04",
+  "updated": "2026-12-09",
   "criteria": {
     "baselineDays": 90,
     "minSample": 5,
